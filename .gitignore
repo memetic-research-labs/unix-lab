@@ -1,0 +1,6 @@
+# A student's personal lab data. It never belongs in this repository.
+/log/
+/sandbox/
+/private/
+
+.DS_Store
