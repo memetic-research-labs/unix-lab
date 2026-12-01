@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Keeps the pinned actions in .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week before proposing a new release, so a bad one has time to be
+    # noticed and withdrawn.
+    cooldown:
+      default-days: 7
