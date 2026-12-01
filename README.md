@@ -166,6 +166,18 @@ log's Git history shows how the plan changed over time.
 
 To change the curriculum, the XP rules or the safety rules, edit `AGENTS.md`.
 
+## Contributing
+
+Changes go through a pull request. Two rules surprise people:
+
+- Every file must be plain ASCII, so no curly quotes, dashes or emoji.
+- Markdown may not contain raw HTML or link reference definitions.
+
+Both exist so that nothing in `AGENTS.md` can be hidden from a reviewer. Run
+`tests/check-text.sh` and `tests/check-ignore.sh` before you push.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
 ## Acknowledgements
 
 The design borrows from OverTheWire, pwn.college, picoCTF and the other games
