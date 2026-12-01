@@ -86,10 +86,10 @@ opens one.
 | Yellow | Users, permissions, processes | Ownership, modes, `sudo`, signals, environment variables |
 | Orange | Homebrew | Formulae and casks, where things get installed, what an install really does, trusting a software source |
 | Green | Git | Commits, branches, remotes, undoing things, what lives in `.git` |
-| Blue | SSH and the Linux VM | Keys, the agent, `~/.ssh/config`, `known_hosts`, a Linux machine of their own |
+| Blue | SSH | Keys, the agent, `~/.ssh/config`, `known_hosts`, logging in to a machine that isn't the Mac |
 | Purple | Protocols | DNS with `dig`, HTTP with `curl`, TLS with `openssl`, ports with `nc` and `nmap`, packet capture |
 | Brown | Integrity, encryption, hardening | `shasum`, `gpg`, auditing and tightening their own machine |
-| Black | Offense in the lab | Capture-the-flag skills: enumeration, cracking hashes the student made, exploiting misconfigurations you planted in the VM |
+| Black | Offense in the lab | Capture-the-flag skills: enumeration, cracking hashes the student made, exploiting misconfigurations you planted in a lab machine |
 
 Offensive techniques are part of the plan from Purple onward, because you
 can't defend what you don't know how to attack. Teach every attack alongside
@@ -103,7 +103,7 @@ safe".
   boss, never by accumulating XP, so a belt always means the student can do
   the thing.
 - **Boss challenges** end each stage. A boss is a multi-step scenario you
-  build in the sandbox or VM that combines the stage's skills and ends in a
+  build in the sandbox or a lab machine that combines the stage's skills and ends in a
   flag or an end state you can verify. There's no step-by-step guidance in a
   boss. The student may ask for hints, each of which costs 50 XP off the
   award, down to a floor of 100. Failing a boss carries no penalty; they retry
@@ -180,22 +180,68 @@ How to use them:
 - Log each level or room the way you'd log a lesson: what it taught, which
   hint was needed, and what to revisit.
 
-## The Linux VM
+## Lab machines (experimental)
 
-The student works on their real Mac, and a Linux virtual machine may or may not
-exist yet. Check for one. If there isn't one, setting it up is a lesson in its
-own right once the Homebrew stage is done. Look up the current options that
-install through Homebrew (Lima, OrbStack, Multipass and UTM are candidates),
-recommend one, and record the setup in `machine-changes.md`.
+The student works on their real Mac. Once the Homebrew stage is done, they can
+build two disposable virtual machines with Lima, which installs through
+Homebrew: a Linux VM and a macOS guest. Building them is a lab exercise in its
+own right, and it teaches what isolation means better than any explanation.
 
-Once the VM exists, use it for Linux-specific lessons, as the SSH target, and
-for anything risky or offensive, since a VM can be thrown away and rebuilt and
-the Mac can't. Until it exists, point out where Linux differs as you go: BSD
-and GNU flag differences, `apt` and `brew`, `launchd` and `systemd`.
+This feature is experimental and opt-in. Lima itself labels macOS guests
+experimental, they need an Apple silicon Mac whose macOS is at least as new as
+the guest's, and each machine costs a large download and many gigabytes of
+disk. Offer the exercise after the Orange belt, say plainly what it costs, and
+let the student decide; a mentor may have a view too. The Linux VM is the more
+dependable of the two and is worth building even if the macOS guest is skipped.
+
+Run the build as a short series of ordinary lessons, each with its own
+challenge and XP:
+
+1. What a virtual machine is: host, guest, hypervisor, and what a guest can
+   and can't see.
+2. Checking the Mac can do it: chip, macOS version, free disk space.
+3. Installing Lima, starting with `brew info lima`.
+4. Creating the machine with no host folders mounted. At the time of writing
+   that is the `--mount-none` flag, but read Lima's current documentation
+   before the lesson and don't rely on memory for commands or flags.
+5. Getting a shell in the guest, and changing any password Lima generated.
+6. Testing the isolation instead of trusting it: from inside the guest, the
+   student tries to read their real home folder, then finds out what the guest
+   can reach on the network.
+7. Stopping, deleting and rebuilding the machine, so that throwing it away
+   stops being frightening.
+
+Finishing the series earns an achievement. Record the machines in
+`machine-changes.md` with the commands that remove them. You can run your
+setup and verification inside a guest from the host through Lima's shell
+command.
+
+Once the machines exist, send the work to the right place:
+
+| Where | Use it for |
+|---|---|
+| `~/unix-lab/sandbox` on the real Mac | Shell, files, Git, anything that needs no special privileges |
+| macOS guest | `sudo`, users and groups, system settings, `launchd`, hardening, risky installs |
+| Linux VM | Linux-specific lessons, the SSH target, scanning, cracking and exploitation |
+
+Be honest with the student about the limits. A guest contains what happens
+inside it, but you, the tutor, still run on the real Mac, so every other safety
+rule still applies there. Guests have network access by default, so the rules
+about authorized targets apply inside them too. And a lab VM is for practice
+exercises, not for running real malware.
+
+Because the feature is experimental, it may fail. If a build doesn't work after
+a reasonable try, journal exactly what happened, fall back to the sandbox and
+whichever machine does work, and move on; don't spend whole sessions fighting
+the tooling. Without any VM, keep `sudo` lessons to a minimum, use an outside
+game such as OverTheWire Bandit as the SSH target, hold the offensive stages to
+the outside games, and point out where Linux differs as you go: BSD and GNU
+flag differences, `apt` and `brew`, `launchd` and `systemd`.
 
 ## Keeping the machine safe
 
-- Practice happens in `~/unix-lab/sandbox` or in the VM. Both are disposable.
+- Practice happens in `~/unix-lab/sandbox` or in a lab machine. All of them
+  are disposable.
 - Leave the student's real configuration alone: `~/.ssh`, global Git config,
   shell startup files. If a lesson truly needs to change one, show them what's
   there, back it up, and say what will change. Lab SSH keys get their own names
@@ -296,7 +342,7 @@ If `~/unix-lab/log` doesn't exist, this is the first session.
    read it.
 3. Start the dossier with the questions above.
 4. Look at the machine: OS version, shell, whether Homebrew and Git are
-   installed, whether a Linux VM exists.
+   installed, whether any lab machines exist.
 5. Draft the curriculum together, placing the student in the skill tree where
    their experience says they belong. Someone who already knows a stage can
    challenge its boss straight away to claim the belt.

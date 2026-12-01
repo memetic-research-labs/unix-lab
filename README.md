@@ -69,7 +69,7 @@ smallest hint that gets you moving.
 | Yellow | Users, permissions, processes |
 | Orange | Homebrew |
 | Green | Git |
-| Blue | SSH and a Linux VM |
+| Blue | SSH |
 | Purple | Protocols: DNS, HTTP, TLS, ports, packet capture |
 | Brown | Integrity, encryption, hardening |
 | Black | Offense in the lab: capture-the-flag skills |
@@ -96,6 +96,46 @@ Ask for "replay lesson 4" or "rewind to before the SSH lessons" at any time.
 The log is personal. This repository's `.gitignore` excludes `log/`, `sandbox/`
 and `private/`, so they are never pushed here.
 
+### Lab machines (experimental)
+
+Some lessons are too risky for a real Mac: anything with `sudo`, changes to
+system settings, and attack practice. After the Homebrew stage, the tutor
+offers a lab exercise in which you build two disposable virtual machines with
+[Lima](https://lima-vm.io): a macOS guest and a Linux VM. You then test the
+isolation yourself, and learn to delete and rebuild them.
+
+```mermaid
+flowchart TB
+    subgraph host["Your real Mac"]
+        you["You, typing in a second terminal"]
+        tutor["Tutor agent in OpenCode"]
+        real["Your real files, SSH keys and settings"]
+        sandbox["~/unix-lab/sandbox<br/>shell, files, Git"]
+        subgraph lima["Lab machines built with Lima (experimental)"]
+            mac["macOS guest<br/>sudo, system settings, hardening"]
+            linux["Linux VM<br/>Linux lessons, SSH target, attack practice"]
+        end
+    end
+    you -->|"everyday practice"| sandbox
+    you -->|"risky macOS work"| mac
+    you -->|"Linux and attack practice"| linux
+    tutor -->|"sets up and checks"| sandbox
+    tutor -->|"sets up and checks"| mac
+    tutor -->|"sets up and checks"| linux
+    mac -.-x|"no host folders mounted"| real
+    linux -.-x|"no host folders mounted"| real
+```
+
+This feature is experimental and opt-in:
+
+- Lima labels macOS guests experimental. They need an Apple silicon Mac whose
+  macOS is at least as new as the guest's.
+- Each machine is a large download and takes many gigabytes of disk.
+- The machines contain what happens inside them. The tutor agent still runs on
+  your real Mac, and the machines have network access by default.
+- If a build fails, the tutor logs what happened and carries on with the
+  sandbox and the outside games.
+
 ### Outside games
 
 The tutor can also coach you through existing free material when it fits, such
@@ -106,7 +146,7 @@ vimtutor.
 
 The prompt tells the agent to:
 
-- keep practice inside `~/unix-lab/sandbox` or a disposable Linux VM;
+- keep practice inside `~/unix-lab/sandbox` or a disposable lab machine;
 - leave your real SSH keys, Git config and shell startup files alone;
 - explain every `sudo` and every `brew install` before you run it;
 - record every change to your machine with the command that undoes it;
