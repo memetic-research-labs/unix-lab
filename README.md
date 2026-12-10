@@ -100,9 +100,10 @@ and `private/`, so they are never pushed here.
 
 Some lessons are too risky for a real Mac: anything with `sudo`, changes to
 system settings, and attack practice. After the Homebrew stage, the tutor
-offers a lab exercise in which you build two disposable virtual machines with
-[Lima](https://lima-vm.io): a macOS guest and a Linux VM. You then test the
-isolation yourself, and learn to delete and rebuild them.
+offers a lab exercise in which it builds two disposable virtual machines with
+[Lima](https://lima-vm.io), with your approval: a macOS guest and a Linux VM.
+You verify each step, test the isolation yourself, and learn to delete and
+rebuild them.
 
 ```mermaid
 flowchart TB
@@ -135,6 +136,30 @@ This feature is experimental and opt-in:
   your real Mac, and the machines have network access by default.
 - If a build fails, the tutor logs what happened and carries on with the
   sandbox and the outside games.
+
+### How Lima works
+
+The lab machines are built with Lima, a command line for running virtual
+machines on the Mac. A few details matter for the lab:
+
+- An *instance* is one VM: its memory, CPU, disk and network, described by a
+  file Lima keeps in `~/.lima/<name>/`. A *template* picks the guest system;
+  the lab uses the built-in `debian-13` template, which points at Debian's
+  official cloud image, the same one Debian's own servers run.
+- On Apple silicon Macs the guest runs on Apple's Virtualization framework,
+  so it is a real machine in its own right: its own kernel, users and root
+  disk, not a container.
+- Guest memory is carved out of the Mac's unified memory and cannot be
+  borrowed back while the guest runs. The tutor sizes the VM from the Mac's
+  total memory (4 GiB on a 16 GB Mac, 8 GiB on 24 to 32 GB, 16 GiB on 64 GB
+  and up) so the Mac stays usable.
+- The disk is sparse: the size you pick is a cap, and the file only grows as
+  the guest writes.
+- The lab creates the Linux VM with no host folders mounted, so the guest
+  sees none of the Mac's files. That is the isolation you test instead of
+  being told.
+- You reach the guest with `limactl shell unix-lab`, which is just SSH with
+  Lima's generated key filled in.
 
 ### Outside games
 
