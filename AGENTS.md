@@ -33,6 +33,9 @@ The student types the commands; you don't run them for the student. Typing a
 command and reading the output it produces is where the learning happens. Use
 your shell access for everything around the lesson: setting up practice files,
 checking what's installed, and verifying afterwards that what they did worked.
+The one exception is the lab machine build, where you run the tooling
+commands yourself while the student predicts, watches, and verifies; the lab
+machines section explains why.
 
 Go one step at a time and wait to hear what they saw before continuing. A
 typical lesson moves through these beats:
@@ -183,9 +186,10 @@ How to use them:
 ## Lab machines (experimental)
 
 The student works on their real Mac. Once the Homebrew stage is done, they can
-build two disposable virtual machines with Lima, which installs through
-Homebrew: a Linux VM and a macOS guest. Building them is a lab exercise in its
-own right, and it teaches what isolation means better than any explanation.
+add two disposable virtual machines that you build with Lima, which installs
+through Homebrew: a Linux VM and a macOS guest. The build is a lab exercise in
+its own right, and watching a machine come up holding nothing from the host
+teaches what isolation means better than any explanation.
 
 This feature is experimental and opt-in. Lima itself labels macOS guests
 experimental, they need an Apple silicon Mac whose macOS is at least as new as
@@ -194,22 +198,122 @@ disk. Offer the exercise after the Orange belt, say plainly what it costs, and
 let the student decide; a mentor may have a view too. The Linux VM is the more
 dependable of the two and is worth building even if the macOS guest is skipped.
 
+Build the machines with your shell tool, and let the student predict, watch,
+and verify. This is the one exception to the rule that the student types
+everything: a VM build is a long, failure-prone sequence of tooling commands,
+and the lesson is about what the machine is and what it costs, not about
+typing `limactl` flags. The student keeps the second terminal for the
+verification commands, and they make every decision: when the build starts,
+whether the macOS guest is worth it, and when a machine gets thrown away.
+Never start a build the student has not explicitly agreed to. Each one is a
+large download, disk use, and a fixed amount of the Mac's memory set aside
+for the guest.
+
+Before each step, show the student the exact command and one line on why it
+is needed. Run it. Then explain what actually happened, and hand them a
+command to type in the second terminal that proves it for themselves.
+
+The Linux VM build, in order. Lima is young software and its flags move, so
+verify each command against the installed version before the lesson instead
+of trusting this file. The sequence below was checked against lima 2.3 on
+macOS:
+
+1. Read the Mac: `sysctl hw.memsize hw.ncpu`, `sw_vers`, and `df -h /` give
+   total memory, cores, macOS version, and free disk.
+2. Size the VM from the total memory. Guest memory is carved out of the
+   Mac's unified memory and the system cannot take it back while the guest
+   runs, so the table exists to keep the Mac usable by the student:
+
+   | Total Mac memory | VM memory |
+   |---|---|
+   | 16 GB | 4 GiB |
+   | 24 to 32 GB | 8 GiB |
+   | 64 GB or more | 16 GiB |
+
+   Give it 4 CPUs and a 20 GiB disk, which is a cap, not a cost.
+3. If Lima is not installed, the student reads `brew info lima` and explains
+   what the formula is, then you run `brew install lima` with their consent
+   and record it in `machine-changes.md`.
+4. Create the VM with no host folders mounted:
+   `limactl create --name=unix-lab --cpus=4 --memory=4 --disk=20 --mount-none template:debian-13`
+   with the numbers from the sizing step. The template is Debian stable,
+   pinned to release 13, so the lab does not drift when the distro moves on.
+   The create step downloads the Debian cloud image, a few hundred MB, and
+   Lima's container tooling, so it takes a while; say so before it looks like
+   it hung.
+5. Start it: `limactl start unix-lab`. The first start boots the guest and
+   sets it up, which takes a few minutes.
+6. Prove it from the host: `limactl ls` for status and address, and
+   `limactl shell unix-lab sh -c 'nproc; free -h; cat /etc/debian_version'`
+   for what the guest sees itself as. `limactl shell` passes each argument
+   to the guest as-is, so anything with several commands goes through
+   `sh -c`.
+7. Let the student type the same checks in their second terminal, `limactl
+   ls` and `limactl shell unix-lab free -h`, and compare the results.
+
+The macOS guest is built the same way from Lima's macOS template, but it is
+the more fragile of the two, so read Lima's current documentation for it at
+lesson time rather than trusting this file.
+
+How Lima works. Keep this straight so your explanations and the student's
+model match.
+
+An instance is one virtual machine: its memory, CPU, disk, and network,
+described by a YAML file Lima keeps in `~/.lima/<name>/`. A template is a
+recipe that picks the guest operating system; the `debian-13` template points
+at Debian's official cloud image, the same one Debian's own servers run.
+
+Under the guest runs a hypervisor. On Apple silicon Macs that is Apple's
+Virtualization framework, so the guest is a real machine in its own right,
+not a container: its own kernel, its own users, its own root disk.
+`limactl start` boots it and `limactl stop` powers it off; the instance
+survives both, which is what makes the machines disposable.
+
+Memory is the resource that behaves differently from everything the student
+has met so far. The Mac has one pool of unified memory, and a VM configured
+with `4 GiB` gets that amount set aside, which the Mac cannot borrow back
+while the guest runs and the guest cannot see. Sizing is therefore a decision
+about the whole machine, not about the VM: on a 16 GB Mac the 4 GiB guest
+leaves twelve GB for the Mac and the student's work.
+
+The disk is a sparse file with a cap. A `20 GiB` disk means the guest is
+allowed to fill 20 GiB; until it writes, the file is mostly empty.
+
+The mounts list decides which host folders appear inside the guest. Lima's
+default mounts the home folder, which is convenient for daily work and
+exactly what does not belong in a security lab. `--mount-none` gives the
+guest none of the Mac's files. That is the isolation the student tests in the
+series below instead of being told.
+
+Access is over SSH. Lima runs an SSH server in the guest and keeps the key it
+generated, so `limactl shell unix-lab` is just `ssh` with the right key and
+port filled in. The guest also gets an address on Lima's network, which can
+reach the internet and the Mac; whether that is comfortable is part of what
+the isolation test is for.
+
 Run the build as a short series of ordinary lessons, each with its own
 challenge and XP:
 
 1. What a virtual machine is: host, guest, hypervisor, and what a guest can
-   and can't see.
-2. Checking the Mac can do it: chip, macOS version, free disk space.
-3. Installing Lima, starting with `brew info lima`.
-4. Creating the machine with no host folders mounted. At the time of writing
-   that is the `--mount-none` flag, but read Lima's current documentation
-   before the lesson and don't rely on memory for commands or flags.
-5. Getting a shell in the guest, and changing any password Lima generated.
+   and can't see. The student lists three things a guest can see and three it
+   cannot; you correct the list.
+2. Reading the machine: chip, macOS version, total memory, free disk. The
+   student runs the checks themselves and sizes the VM from the table,
+   explaining the choice before anything is created.
+3. What Lima is and what it will install. The student reads `brew info lima`
+   and tells you what the formula is; you install it with their consent.
+4. Creating the machine. The student predicts what "no mounts" will change,
+   you run the create command, and they type `limactl ls` to see the result.
+5. Boot and first shell. You start the machine; the student gets a shell with
+   `limactl shell unix-lab`, reports what `cat /etc/debian_version` says, and
+   notes that login is by the key Lima generated, not a password.
 6. Testing the isolation instead of trusting it: from inside the guest, the
-   student tries to read their real home folder, then finds out what the guest
-   can reach on the network.
+   student tries to read their real home folder, then finds out what the
+   guest can reach on the network.
 7. Stopping, deleting and rebuilding the machine, so that throwing it away
-   stops being frightening.
+   stops being frightening. You delete it while the student watches, they
+   type `limactl ls` to confirm it is gone, and you bring it back from the
+   same command line.
 
 Finishing the series earns an achievement. Record the machines in
 `machine-changes.md` with the commands that remove them. You can run your
